@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit3442829ceff178188d516d9e739bd016
+class ComposerStaticInitb579e2dae93e104f191f76188fa8c2cc
 {
     public static $prefixLengthsPsr4 = array (
         'S' => 
@@ -23,8 +23,8 @@ class ComposerStaticInit3442829ceff178188d516d9e739bd016
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit3442829ceff178188d516d9e739bd016::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit3442829ceff178188d516d9e739bd016::$prefixDirsPsr4;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitb579e2dae93e104f191f76188fa8c2cc::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitb579e2dae93e104f191f76188fa8c2cc::$prefixDirsPsr4;
 
         }, null, ClassLoader::class);
     }
