@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin name: Snow Monkey Forms
- * Version: 0.3.1
+ * Version: 0.4.0
  * Description: The Snow Monkey Forms is a mail form plugin for the block editor.
  * Author: inc2734
  * Author URI: https://2inc.org
@@ -137,21 +137,6 @@ class Bootstrap {
 		if ( 'snow-monkey-forms' !== get_post_type() ) {
 			return;
 		}
-
-		$asset = include( SNOW_MONKEY_FORMS_PATH . '/dist/js/plugin-sidebar.asset.php' );
-		wp_enqueue_script(
-			'snow-monkey-forms@plugin-sidebar',
-			SNOW_MONKEY_FORMS_URL . '/dist/js/plugin-sidebar.js',
-			$asset['dependencies'],
-			filemtime( SNOW_MONKEY_FORMS_PATH . '/dist/js/plugin-sidebar.js' ),
-			true
-		);
-
-		wp_set_script_translations(
-			'snow-monkey-forms@plugin-sidebar',
-			'snow-monkey-forms',
-			SNOW_MONKEY_FORMS_PATH . '/languages'
-		);
 	}
 
 	public function _endpoint() {
@@ -275,6 +260,26 @@ class Bootstrap {
 		register_post_meta(
 			'snow-monkey-forms',
 			'administrator_email_to',
+			[
+				'show_in_rest' => true,
+				'single'       => true,
+				'type'         => 'string',
+			]
+		);
+
+		register_post_meta(
+			'snow-monkey-forms',
+			'administrator_email_from',
+			[
+				'show_in_rest' => true,
+				'single'       => true,
+				'type'         => 'string',
+			]
+		);
+
+		register_post_meta(
+			'snow-monkey-forms',
+			'administrator_email_sender',
 			[
 				'show_in_rest' => true,
 				'single'       => true,

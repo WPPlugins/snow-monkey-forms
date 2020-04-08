@@ -18,6 +18,10 @@ const Component = () => {
 		return select( 'core/editor' ).getCurrentPost();
 	}, [] );
 
+	const inputErrorStyles = {
+		borderColor: '#d94f4f',
+	};
+
 	return (
 		<>
 			<PluginDocumentSettingPanel
@@ -30,6 +34,11 @@ const Component = () => {
 					value={ meta.administrator_email_to }
 					onChange={ ( value ) =>
 						setMeta( { administrator_email_to: value } )
+					}
+					style={
+						! meta.administrator_email_to
+							? inputErrorStyles
+							: undefined
 					}
 				/>
 
@@ -44,6 +53,11 @@ const Component = () => {
 					onChange={ ( value ) =>
 						setMeta( { administrator_email_subject: value } )
 					}
+					style={
+						! meta.administrator_email_subject
+							? inputErrorStyles
+							: undefined
+					}
 				/>
 
 				<TextareaControl
@@ -55,6 +69,29 @@ const Component = () => {
 					}
 					onChange={ ( value ) =>
 						setMeta( { administrator_email_body: value } )
+					}
+					style={
+						! meta.administrator_email_body
+							? inputErrorStyles
+							: undefined
+					}
+				/>
+
+				<TextControl
+					label={ __( 'From (Email address)', 'snow-monkey-forms' ) }
+					help={ __( 'Optional', 'snow-monkey-forms' ) }
+					value={ meta.administrator_email_from }
+					onChange={ ( value ) =>
+						setMeta( { administrator_email_from: value } )
+					}
+				/>
+
+				<TextControl
+					label={ __( 'Sender', 'snow-monkey-forms' ) }
+					help={ __( 'Optional', 'snow-monkey-forms' ) }
+					value={ meta.administrator_email_sender }
+					onChange={ ( value ) =>
+						setMeta( { administrator_email_sender: value } )
 					}
 				/>
 
@@ -80,6 +117,13 @@ const Component = () => {
 					onChange={ ( value ) =>
 						setMeta( { auto_reply_email_to: value } )
 					}
+					style={
+						! meta.auto_reply_email_to &&
+						( !! meta.auto_reply_email_subject ||
+							!! meta.auto_reply_email_body )
+							? inputErrorStyles
+							: undefined
+					}
 				/>
 
 				<TextControl
@@ -95,6 +139,12 @@ const Component = () => {
 					onChange={ ( value ) =>
 						setMeta( { auto_reply_email_subject: value } )
 					}
+					style={
+						!! meta.auto_reply_email_to &&
+						! meta.auto_reply_email_subject
+							? inputErrorStyles
+							: undefined
+					}
 				/>
 
 				<TextareaControl
@@ -106,6 +156,12 @@ const Component = () => {
 					}
 					onChange={ ( value ) =>
 						setMeta( { auto_reply_email_body: value } )
+					}
+					style={
+						!! meta.auto_reply_email_to &&
+						! meta.auto_reply_email_body
+							? inputErrorStyles
+							: undefined
 					}
 				/>
 
