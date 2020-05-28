@@ -1,1 +1,1 @@
-<?php return array('dependencies' => array('jquery', 'wp-polyfill'), 'version' => '6796826c5bc5733b45f3924acc052b44');
+<?php return array('dependencies' => array('jquery', 'wp-polyfill'), 'version' => 'a1a56b8286a345ad4237f2aba91419f6');
