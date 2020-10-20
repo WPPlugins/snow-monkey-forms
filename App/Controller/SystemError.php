@@ -11,18 +11,36 @@ use Snow_Monkey\Plugin\Forms\App\Contract;
 
 class SystemError extends Contract\Controller {
 
+	/**
+	 * Set the form controls.
+	 *
+	 * @return array
+	 */
 	protected function set_controls() {
 		return $this->controls;
 	}
 
+	/**
+	 * Set the form action area HTML.
+	 *
+	 * @return string
+	 */
 	protected function set_action() {
 		return $this->action;
 	}
 
+	/**
+	 * Set the content to be displayed.
+	 *
+	 * @return string
+	 */
 	protected function set_message() {
+		$message = implode( '<br>', $this->setting->get( 'system_error_messages' ) );
+		$message = apply_filters( 'snow_monkey_forms/system_error/message', $message, $this->responser );
+
 		return sprintf(
 			'<div class="smf-system-error-content" tabindex="-1">%1$s</div>',
-			wp_kses_post( implode( '<br>', $this->setting->get( 'system_error_messages' ) ) )
+			wp_kses_post( $message )
 		);
 	}
 }
