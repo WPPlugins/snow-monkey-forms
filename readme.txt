@@ -2,10 +2,10 @@
 Contributors: inc2734, mimitips
 Donate link: https://www.amazon.co.jp/registry/wishlist/39ANKRNSTNW40
 Tags: gutenberg, block, blocks, editor, gutenberg blocks, page builder, form, forms, mail, email, contact
-Requires at least: 5.5
-Tested up to: 5.5
+Requires at least: 5.6
+Tested up to: 5.6
 Requires PHP: 5.6
-Stable tag: 0.10.2
+Stable tag: 1.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,9 @@ This plugin can be installed directly from your site.
 Yes! You can use the Snow Monkey Forms with any theme, but we recommend using our <a href="https://snow-monkey.2inc.org/" target="_blank">Snow Monkey</a> theme for the best presentation.
 
 == Changelog ==
+
+= 1.0.0 =
+* WordPress 5.6 compatibility.
 
 = 0.10.2 =
 * Fixed a bug that prevented sending with IE and Safari.
