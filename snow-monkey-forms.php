@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin name: Snow Monkey Forms
- * Version: 1.0.0
+ * Version: 1.1.0
  * Description: The Snow Monkey Forms is a mail form plugin for the block editor.
  * Author: inc2734
  * Author URI: https://2inc.org
@@ -424,6 +424,36 @@ class Bootstrap {
 				'show_in_rest' => true,
 				'single'       => true,
 				'type'         => 'boolean',
+			]
+		);
+
+		register_post_meta(
+			'snow-monkey-forms',
+			'confirm_button_label',
+			[
+				'show_in_rest' => true,
+				'single'       => true,
+				'type'         => 'string',
+			]
+		);
+
+		register_post_meta(
+			'snow-monkey-forms',
+			'back_button_label',
+			[
+				'show_in_rest' => true,
+				'single'       => true,
+				'type'         => 'string',
+			]
+		);
+
+		register_post_meta(
+			'snow-monkey-forms',
+			'complete_button_label',
+			[
+				'show_in_rest' => true,
+				'single'       => true,
+				'type'         => 'string',
 			]
 		);
 	}
