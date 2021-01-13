@@ -24,24 +24,24 @@ class InstalledVersions
 private static $installed = array (
   'root' => 
   array (
-    'pretty_version' => '1.1.0',
-    'version' => '1.1.0.0',
+    'pretty_version' => '1.2.0',
+    'version' => '1.2.0.0',
     'aliases' => 
     array (
     ),
-    'reference' => 'f8bf8b137238300546e177208bc566d68e9673fe',
+    'reference' => 'f719ac494fddfbd49537e849359f2ddf4e9081f9',
     'name' => '__root__',
   ),
   'versions' => 
   array (
     '__root__' => 
     array (
-      'pretty_version' => '1.1.0',
-      'version' => '1.1.0.0',
+      'pretty_version' => '1.2.0',
+      'version' => '1.2.0.0',
       'aliases' => 
       array (
       ),
-      'reference' => 'f8bf8b137238300546e177208bc566d68e9673fe',
+      'reference' => 'f719ac494fddfbd49537e849359f2ddf4e9081f9',
     ),
   ),
 );
