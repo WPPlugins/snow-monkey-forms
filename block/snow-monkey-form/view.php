@@ -40,7 +40,7 @@ use Snow_Monkey\Plugin\Forms\App\Model\Meta;
 		</ol>
 	<?php endif; ?>
 
-	<div class="smf-focus-point" tabindex="-1"></div>
+	<input class="smf-focus-point" tabindex="-1" aria-hidden="true" />
 	<?php echo apply_filters( 'the_content', $setting->get( 'input_content' ) ); // xss ok. ?>
 
 	<div class="smf-action">
@@ -56,4 +56,5 @@ use Snow_Monkey\Plugin\Forms\App\Model\Meta;
 
 	<?php Meta::the_formid( $form_id ); ?>
 	<?php Meta::the_token(); ?>
+	<?php do_action( 'snow_monkey_forms/form/append' ); ?>
 </form>
