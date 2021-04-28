@@ -1,24 +1,24 @@
 <?php return array (
   'root' => 
   array (
-    'pretty_version' => '1.5.2',
-    'version' => '1.5.2.0',
+    'pretty_version' => '1.5.3',
+    'version' => '1.5.3.0',
     'aliases' => 
     array (
     ),
-    'reference' => 'e147b9f0df47e8d4e94391e85e4336abe17149ee',
+    'reference' => '42790f5bc4a975c2504bffea02a3dd1136fe70fa',
     'name' => '__root__',
   ),
   'versions' => 
   array (
     '__root__' => 
     array (
-      'pretty_version' => '1.5.2',
-      'version' => '1.5.2.0',
+      'pretty_version' => '1.5.3',
+      'version' => '1.5.3.0',
       'aliases' => 
       array (
       ),
-      'reference' => 'e147b9f0df47e8d4e94391e85e4336abe17149ee',
+      'reference' => '42790f5bc4a975c2504bffea02a3dd1136fe70fa',
     ),
   ),
 );
