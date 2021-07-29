@@ -9,11 +9,12 @@ import {
 	NameControl,
 	ValueControl,
 	PlaceholderControl,
+	MaxLengthControl,
 	IdControl,
 	ClassControl,
 } from '../components';
 
-import { uniqId } from '../helper';
+import { stringToNumber, uniqId } from '../helper';
 import withValidations from '../../hoc/with-validations';
 
 const Edit = ( { attributes, setAttributes } ) => {
@@ -22,6 +23,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 		rows,
 		value,
 		placeholder,
+		maxlength,
 		id,
 		controlClass,
 		description,
@@ -53,11 +55,12 @@ const Edit = ( { attributes, setAttributes } ) => {
 						help={ __( 'Number of lines', 'snow-monkey-forms' ) }
 						type="number"
 						value={ rows }
-						onChange={ ( attribute ) =>
+						onChange={ ( attribute ) => {
+							attribute = stringToNumber( attribute, rows );
 							setAttributes( {
 								rows: 0 < attribute ? attribute : 1,
-							} )
-						}
+							} );
+						} }
 					/>
 
 					<ValueControl
@@ -73,6 +76,18 @@ const Edit = ( { attributes, setAttributes } ) => {
 						onChange={ ( attribute ) =>
 							setAttributes( { placeholder: attribute } )
 						}
+					/>
+
+					<MaxLengthControl
+						value={ maxlength }
+						onChange={ ( attribute ) => {
+							setAttributes( {
+								maxlength: stringToNumber(
+									attribute,
+									maxlength
+								),
+							} );
+						} }
 					/>
 
 					<IdControl
@@ -110,6 +125,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 						value={ value }
 						rows={ rows }
 						placeholder={ placeholder }
+						maxLength={ maxlength || undefined }
 						disabled="disabled"
 						id={ id || undefined }
 						className={ `smf-textarea-control__control ${ controlClass }` }
