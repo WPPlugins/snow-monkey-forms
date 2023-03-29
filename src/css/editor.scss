@@ -9,4 +9,15 @@
   }
 }
 
-@import 'block-styles/editor';
+.smf-help-popover {
+	.components-popover__content {
+		width: auto;
+		max-width: 280px;
+	}
+}
+
+.editor-styles-wrapper {
+	.smf-item:not(:first-child) {
+		margin-top: 4px;
+	}
+}
