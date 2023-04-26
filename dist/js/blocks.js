@@ -1,1 +1,1 @@
-(()=>{"use strict";window.wp.i18n})();
+!function(){"use strict";window.wp.i18n}();
