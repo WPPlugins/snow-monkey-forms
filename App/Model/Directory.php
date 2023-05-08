@@ -43,28 +43,8 @@ class Directory {
 	}
 
 	/**
-	 * Return the file path from the file url.
-	 *
-	 * @param string $fileurl The file url.
-	 * @return string
-	 */
-	public static function fileurl_to_filepath( $fileurl ) {
-		return str_replace( static::get_url(), static::get(), $fileurl );
-	}
-
-	/**
-	 * Return the file url from the file path.
-	 *
-	 * @param string $filepath The file path.
-	 * @return string
-	 */
-	public static function filepath_to_fileurl( $filepath ) {
-		return str_replace( static::get(), static::get_url(), $filepath );
-	}
-
-	/**
 	 * Empty the directory.
-
+	 *
 	 * @param boolean $force Ignore the survival period.
 	 * @return boolean
 	 */
