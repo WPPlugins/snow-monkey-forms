@@ -44,52 +44,154 @@ class View {
 	public function __construct( array $data ) {
 		// Set form meta data and remove from post data.
 		if ( isset( $data[ Meta::get_key() ] ) ) {
-			Meta::init( $data[ Meta::get_key() ] );
-			unset( $data[ Meta::get_key() ] );
+			$data[ Meta::get_key() ] = Meta::init( $data[ Meta::get_key() ] );
 		}
 
-		$this->setting = DataStore::get( Meta::get_formid() );
-
-		$files    = $this->_sanitize_files( $_FILES );
-		$uploader = new FileUploader( $files );
-		if ( $uploader->exist_file_controls() ) {
-			$saved_files = $uploader->save_uploaded_files();
-			if ( is_array( $saved_files ) ) {
-				$data = array_merge( $data, $saved_files );
+		$this->setting   = $this->_with_source_post_context(
+			function () {
+				return DataStore::get( Meta::get_formid() );
 			}
-		}
-
-		// If a file was removed, post data remove too.
-		foreach ( Meta::get_saved_files() as $name => $value ) {
-			if ( isset( $data[ $name ] ) ) {
-				if ( ! array_key_exists( $value, FileUploader::get_error_codes() ) ) {
-					$saved_filename = $data[ $name ];
-					$saved_filepath = path_join( Directory::get(), $saved_filename );
-					if ( ! file_exists( $saved_filepath ) ) {
-						$data[ $name ] = null;
-					}
-				}
-			}
-		}
-
+		);
 		$this->responser = new Responser( $data );
 		$this->validator = new Validator( $this->responser, $this->setting );
 	}
 
 	/**
+	 * Run callback with source post context.
+	 *
+	 * @param callable $callback Callback.
+	 * @return mixed
+	 */
+	protected function _with_source_post_context( $callback ) {
+		$source_post = $this->_get_source_post();
+		if ( ! $source_post ) {
+			return $callback();
+		}
+
+		global $post;
+
+		$original_post = isset( $post )
+			? array(
+				'exists' => true,
+				'value'  => $post,
+			)
+			: array(
+				'exists' => false,
+				'value'  => null,
+			);
+
+		// Source post context is restored immediately after creating the form setting.
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+		$post = $source_post;
+
+		try {
+			return $callback();
+		} finally {
+			if ( $original_post['exists'] ) {
+				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				$post = $original_post['value'];
+			} else {
+				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				unset( $GLOBALS['post'] );
+			}
+		}
+	}
+
+	/**
+	 * Return source post.
+	 *
+	 * @return \WP_Post|false
+	 */
+	protected function _get_source_post() {
+		if ( ! Meta::verify_form_hash() ) {
+			return false;
+		}
+
+		$source_post_id = Meta::get_source_post_id();
+		if ( ! $source_post_id ) {
+			return false;
+		}
+
+		$source_post = get_post( $source_post_id );
+		if (
+			! $source_post ||
+			! is_post_publicly_viewable( $source_post ) ||
+			post_password_required( $source_post )
+		) {
+			return false;
+		}
+
+		return $source_post;
+	}
+
+	/**
 	 * Return json for a form rendering.
 	 *
+	 * @throws \RuntimeException When a file could not be saved.
+
 	 * @return json
 	 */
 	public function send() {
+		Csrf::save_token();
+
+		$method = Meta::get_method();
+
+		if ( 'input' === $method ) {
+			return $this->_send();
+		}
+
 		// CSRF token check.
 		if ( ! Csrf::validate( Meta::get_token() ) ) {
 			return $this->_send_systemerror( __( 'Invalid access.', 'snow-monkey-forms' ) );
 		}
 
-		$spam_validate = apply_filters( 'snow_monkey_forms/spam/validate', true );
+		$spam_validate = apply_filters( 'snow_monkey_forms/spam/validate', true, $this->responser, $this->setting );
+		if ( is_wp_error( $spam_validate ) ) {
+			return $this->_send_systemerror( $spam_validate->get_error_message() );
+		}
+
 		if ( ! $spam_validate ) {
 			return $this->_send_systemerror( __( 'There is a possibility of spamming.', 'snow-monkey-forms' ) );
+		}
+
+		// File upload.
+		try {
+			// Since CSRF validation has already been performed, disable the nonce verification.
+			// phpcs:disable WordPress.Security.NonceVerification.Missing
+			$files = $this->_sanitize_files( $_FILES );
+			// phpcs:enable
+			if ( $files ) {
+				$uploader = new FileUploader( $files );
+				if ( $uploader->exist_file_controls() ) {
+					$saved_files = $uploader->save_uploaded_files();
+					foreach ( $saved_files as $name => $value ) {
+						$this->responser->update( $name, $value );
+					}
+				}
+			}
+		} catch ( \Exception $e ) {
+			error_log( $e->getMessage() );
+			return $this->_send_systemerror( __( 'An error occurred during file upload.', 'snow-monkey-forms' ) );
+		}
+
+		// If a file was removed, post data remove too.
+		try {
+			$file_names = $this->setting->get_file_names();
+			$data       = $this->responser->get_all();
+			foreach ( $file_names as $name ) {
+				if ( empty( $data[ $name ] ) ) {
+					continue;
+				}
+
+				$filepath = Directory::generate_user_filepath( $name, $data[ $name ] );
+				if ( ! file_exists( $filepath ) ) {
+					$this->responser->update( $name, '' );
+					throw new \RuntimeException( '[Snow Monkey Forms] File does not exist.' );
+				}
+			}
+		} catch ( \Exception $e ) {
+			error_log( $e->getMessage() );
+			return $this->_send_systemerror( __( 'Attachment of file failed.', 'snow-monkey-forms' ) );
 		}
 
 		// Validate check.
@@ -99,7 +201,7 @@ class View {
 		}
 
 		// Complete process.
-		if ( 'complete' === Meta::get_method() ) {
+		if ( 'complete' === $method ) {
 			// Administrator email sending.
 			$administrator_mailer = new AdministratorMailer( $this->responser, $this->setting );
 			try {
@@ -108,6 +210,7 @@ class View {
 				error_log( $e->getMessage() );
 				return $this->_send_systemerror(
 					__( 'Failed to send administrator email.', 'snow-monkey-forms' ) .
+					' ' .
 					__( 'Please try again later or contact your administrator by other means.', 'snow-monkey-forms' )
 				);
 			}
@@ -146,20 +249,6 @@ class View {
 	 */
 	protected function _send() {
 		$method = Meta::get_method();
-		if ( 'complete' === $method || 'systemerror' === $method ) {
-			try {
-				$this->_remove_saved_files();
-			} catch ( \Exception $e ) {
-				error_log( $e->getMessage() );
-				$this->setting->set_system_error_message(
-					__( 'An unexpected problem has occurred.', 'snow-monkey-forms' ) .
-					__( 'Please try again later or contact your administrator by other means.', 'snow-monkey-forms' )
-				);
-				$controller = Dispatcher::dispatch( 'systemerror', $this->responser, $this->setting, $this->validator );
-
-				return $controller->send();
-			}
-		}
 
 		try {
 			$controller = Dispatcher::dispatch( $method, $this->responser, $this->setting, $this->validator );
@@ -167,72 +256,41 @@ class View {
 			error_log( $e->getMessage() );
 			$this->setting->set_system_error_message(
 				__( 'An unexpected problem has occurred.', 'snow-monkey-forms' ) .
+					' ' .
 				__( 'Please try again later or contact your administrator by other means.', 'snow-monkey-forms' )
 			);
 			$controller = Dispatcher::dispatch( 'systemerror', $this->responser, $this->setting, $this->validator );
+		}
+
+		if ( 'input' === $method || 'complete' === $method || 'systemerror' === $method ) {
+			// If the token cannot be verified,
+			// the file deletion process will not be performed.
+			if ( ! Csrf::validate( Meta::get_token() ) ) {
+				return $controller->send();
+			}
+
+			$user_dirpath = Directory::generate_user_dirpath( $this->setting->get( 'form_id' ), false );
+
+			Directory::do_empty( $user_dirpath, true );
+			Directory::remove( $user_dirpath );
+		}
+
+		if ( 'complete' === $method || 'systemerror' === $method ) {
+			Csrf::remove_token();
 		}
 
 		return $controller->send();
 	}
 
 	/**
-	 * Remove saved files.
-	 *
-	 * @return void
-	 */
-	protected function _remove_saved_files() {
-		$save_dir = Directory::get();
-
-		foreach ( Meta::get_saved_files() as $name ) {
-			$saved_filename = $this->responser->get( $name );
-			if ( ! $saved_filename ) {
-				continue;
-			}
-
-			$filepath = path_join( $save_dir, $saved_filename );
-
-			if ( 0 !== strpos( realpath( $filepath ), $save_dir ) ) {
-				throw new \RuntimeException( '[Snow Monkey Forms] Possibly an invalid file deletion request.' );
-			}
-
-			if ( strstr( $filepath, "\0" ) ) {
-				throw new \RuntimeException( '[Snow Monkey Forms] Possibly an invalid file deletion request.' );
-			}
-
-			if ( ! file_exists( $filepath ) ) {
-				continue;
-			}
-
-			try {
-				Directory::remove( $filepath );
-			} catch ( \Exception $e ) {
-				error_log( $e->getMessage() );
-			}
-		}
-	}
-
-	/**
 	 * Sanitize $_FILES for FileUploader.
 	 *
-	 * @param array $files $_FILES
+	 * @param array $files $_FILES.
 	 * @return array
 	 */
 	protected function _sanitize_files( $files ) {
-		$blocks = parse_blocks( $this->setting->get( 'input_content' ) );
-		$blocks = Helper::flatten_blocks( $blocks );
-
-		$permitted_file_names = array();
-
-		foreach ( $blocks as $block ) {
-			if ( 'snow-monkey-forms/control-file' === $block['blockName'] ) {
-				if ( isset( $block['attrs']['name'] ) ) {
-					$name                          = $block['attrs']['name'];
-					$permitted_file_names[ $name ] = $name;
-				}
-			}
-		}
-
-		$new_files = array();
+		$permitted_file_names = $this->setting->get_file_names();
+		$new_files            = array();
 
 		foreach ( $files as $name => $file ) {
 			if ( in_array( $name, $permitted_file_names, true ) ) {

@@ -13,6 +13,20 @@ use Snow_Monkey\Plugin\Forms\App\Helper;
 class ReCaptcha {
 
 	/**
+	 * Site key.
+	 *
+	 * @var string
+	 */
+	protected $site_key = null;
+
+	/**
+	 * Secret key.
+	 *
+	 * @var string
+	 */
+	protected $secret_key = null;
+
+	/**
 	 * Constructor.
 	 */
 	public function __construct() {
@@ -65,7 +79,8 @@ class ReCaptcha {
 			? $response_body['score']
 			: 0;
 
-		$threshold = 0.50;
+		$threshold = apply_filters( 'snow_monkey_forms/recaptcha/threshold', 0.5 );
+
 		return $threshold < $score;
 	}
 
@@ -86,18 +101,20 @@ class ReCaptcha {
 			true
 		);
 
-		$asset = include( SNOW_MONKEY_FORMS_PATH . '/dist/js/recaptcha.asset.php' );
+		$asset = include SNOW_MONKEY_FORMS_PATH . '/dist/js/recaptcha.asset.php';
 		wp_enqueue_script(
 			'snow-monkey-forms@recaptcha',
 			SNOW_MONKEY_FORMS_URL . '/dist/js/recaptcha.js',
 			array_merge( $asset['dependencies'], array( 'google-recaptcha' ) ),
 			filemtime( SNOW_MONKEY_FORMS_PATH . '/dist/js/recaptcha.js' ),
-			true
+			array(
+				'in_footer' => true,
+			)
 		);
 
 		wp_add_inline_script(
 			'snow-monkey-forms@recaptcha',
-			'var snowmonkeyforms_recaptcha = ' . json_encode(
+			'var snowmonkeyforms_recaptcha = ' . wp_json_encode(
 				array(
 					'siteKey' => $this->site_key,
 				)

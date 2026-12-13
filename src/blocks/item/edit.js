@@ -20,21 +20,36 @@ export default function ( {
 	isSelected,
 	className,
 } ) {
-	const { label, description, labelFor, isDisplayLabelColumn } = attributes;
+	const { label, description, labelFor, isDisplayLabelColumn, templateLock } =
+		attributes;
+
+	const blacklist = [
+		'snow-monkey-forms/snow-monkey-form',
+		'snow-monkey-forms/item',
+	];
 
 	const allowedBlocks = useMemo( () => {
 		const blocks = getBlockTypes();
-		const blacklist = [
-			'snow-monkey-forms/snow-monkey-form',
-			'snow-monkey-forms/item',
-		];
 
 		return compact(
 			blocks.map( ( block ) => {
 				return ! blacklist.includes( block.name ) ? block.name : null;
 			} )
 		);
-	}, [] );
+	}, [ JSON.stringify( blacklist ) ] );
+
+	const prioritizedInserterBlocks = useMemo( () => {
+		const blocks = getBlockTypes();
+
+		return compact(
+			blocks.map( ( block ) => {
+				return ! blacklist.includes( block.name ) &&
+					0 === block.name.indexOf( 'snow-monkey-forms/' )
+					? block.name
+					: null;
+			} )
+		);
+	}, [ JSON.stringify( blacklist ) ] );
 
 	const classes = classnames( 'smf-item', className, {
 		'smf-item--divider': ! isDisplayLabelColumn,
@@ -50,7 +65,8 @@ export default function ( {
 		},
 		{
 			allowedBlocks,
-			templateLock: false,
+			prioritizedInserterBlocks,
+			templateLock,
 		}
 	);
 
@@ -61,6 +77,7 @@ export default function ( {
 					title={ __( 'Block settings', 'snow-monkey-forms' ) }
 				>
 					<ToggleControl
+						__nextHasNoMarginBottom
 						label={ __(
 							'Display label column',
 							'snow-monkey-forms'
@@ -73,6 +90,7 @@ export default function ( {
 
 					{ !! isDisplayLabelColumn && (
 						<TextControl
+							__nextHasNoMarginBottom
 							label={ __( 'label for', 'snow-monkey-forms' ) }
 							help={ __(
 								'Add a label element and link it with a form field of your choice. Enter the id of the form field you want to link to.',
@@ -123,7 +141,10 @@ export default function ( {
 						</div>
 						{ ( ! RichText.isEmpty( description ) ||
 							isSelected ) && (
-							<div className="smf-item__description">
+							<div
+								className="smf-item__description"
+								id={ `${ labelFor }--description` }
+							>
 								<RichText
 									value={ description }
 									onChange={ ( value ) =>

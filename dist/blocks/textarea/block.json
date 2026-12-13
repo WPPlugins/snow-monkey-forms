@@ -1,12 +1,13 @@
 {
   "$schema": "https://schemas.wp.org/trunk/block.json",
-  "apiVersion": 2,
+  "apiVersion": 3,
+  "version": "7.1.0",
   "textdomain": "snow-monkey-forms",
   "name": "snow-monkey-forms/control-textarea",
   "title": "Textarea",
   "category": "snow-monkey-forms",
   "ancestor": [
-    "snow-monkey-forms/item"
+    "snow-monkey-forms/form--input"
   ],
   "attributes": {
     "name": {
@@ -61,7 +62,7 @@
   "supports": {
     "customClassName": false
   },
-  "style": "file:./style.css",
+  "style": "file:./style-index.css",
   "editorStyle": "file:./index.css",
   "editorScript": "file:./index.js",
   "render": "file:./render.php"

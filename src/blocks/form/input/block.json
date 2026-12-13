@@ -1,6 +1,6 @@
 {
 	"$schema": "https://schemas.wp.org/trunk/block.json",
-	"apiVersion": 2,
+	"apiVersion": 3,
 	"textdomain": "snow-monkey-forms",
 	"name": "snow-monkey-forms/form--input",
 	"title": "Form",
@@ -16,6 +16,11 @@
 				"move": true,
 				"remove": true
 			}
+		},
+		"templateLock": {
+			"type": [ "string", "boolean" ],
+			"enum": [ "all", "insert", "contentOnly", false ],
+			"default": false
 		}
 	},
 	"supports": {

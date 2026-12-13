@@ -1,12 +1,12 @@
 {
   "$schema": "https://schemas.wp.org/trunk/block.json",
-  "apiVersion": 2,
+  "apiVersion": 3,
   "textdomain": "snow-monkey-forms",
   "name": "snow-monkey-forms/control-email",
   "title": "email",
   "category": "snow-monkey-forms",
   "ancestor": [
-    "snow-monkey-forms/item"
+    "snow-monkey-forms/form--input"
   ],
   "attributes": {
     "name": {
@@ -51,7 +51,7 @@
     },
     "validations": {
       "type": "string",
-      "default": "{}"
+      "default": "{\"email\":true}"
     }
   },
   "supports": {

@@ -4,17 +4,17 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit088027786b97b0dc0620700df23be02b
+class ComposerStaticInit0b3080530a2d6c1d94b481a2e52c9a91
 {
     public static $prefixLengthsPsr4 = array (
-        'S' => 
+        'S' =>
         array (
             'Snow_Monkey\\Plugin\\Forms\\' => 25,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'Snow_Monkey\\Plugin\\Forms\\' => 
+        'Snow_Monkey\\Plugin\\Forms\\' =>
         array (
             0 => __DIR__ . '/../..' . '/',
         ),
@@ -27,9 +27,9 @@ class ComposerStaticInit088027786b97b0dc0620700df23be02b
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit088027786b97b0dc0620700df23be02b::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit088027786b97b0dc0620700df23be02b::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit088027786b97b0dc0620700df23be02b::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit0b3080530a2d6c1d94b481a2e52c9a91::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit0b3080530a2d6c1d94b481a2e52c9a91::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit0b3080530a2d6c1d94b481a2e52c9a91::$classMap;
 
         }, null, ClassLoader::class);
     }

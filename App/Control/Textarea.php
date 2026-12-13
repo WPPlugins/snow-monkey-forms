@@ -22,18 +22,20 @@ class Textarea extends Contract\Control {
 	 *  - string  autocomplete
 	 *  - string  id
 	 *  - string  class
+	 *  - string  data-validations
 	 *  - boolean data-invalid
 	 */
 	protected $attributes = array(
-		'name'         => '',
-		'rows'         => 5,
-		'placeholder'  => '',
-		'disabled'     => false,
-		'maxlength'    => 0,
-		'autocomplete' => '',
-		'id'           => '',
-		'class'        => 'smf-textarea-control__control',
-		'data-invalid' => false,
+		'name'             => '',
+		'rows'             => 5,
+		'placeholder'      => '',
+		'disabled'         => false,
+		'maxlength'        => 0,
+		'autocomplete'     => '',
+		'id'               => '',
+		'class'            => 'smf-textarea-control__control',
+		'data-validations' => '',
+		'data-invalid'     => false,
 	);
 
 	/**
@@ -78,12 +80,28 @@ class Textarea extends Contract\Control {
 			unset( $attributes['value'] );
 		}
 
+		$aria_describedby = array();
+
+		$id = $this->get_attribute( 'id' );
+		if ( $id ) {
+			$aria_describedby[] = $id . '--description';
+		}
+
 		$description = $this->get_property( 'description' );
 		if ( $description ) {
+			$item_description_id = $this->get_attribute( 'name' ) . '--input-description';
+
 			$description = sprintf(
-				'<div class="smf-control-description">%1$s</div>',
+				'<div class="smf-control-description" id="%1$s">%2$s</div>',
+				esc_attr( $item_description_id ),
 				wp_kses_post( $description )
 			);
+
+			$aria_describedby[] = $item_description_id;
+		}
+
+		if ( $aria_describedby ) {
+			$attributes['aria-describedby'] = join( ' ', $aria_describedby );
 		}
 
 		return sprintf(
@@ -122,10 +140,11 @@ class Textarea extends Contract\Control {
 			Helper::control(
 				'hidden',
 				array(
-					'attributes' => array(
+					'attributes'  => array(
 						'name'  => $this->get_attribute( 'name' ),
 						'value' => $this->get_property( 'value' ),
 					),
+					'validations' => $this->get_property( 'validations' ),
 				)
 			)->confirm()
 		);

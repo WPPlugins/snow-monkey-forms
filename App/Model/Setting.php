@@ -54,6 +54,11 @@ class Setting {
 	/**
 	 * @var string
 	 */
+	protected $administrator_email_replyto;
+
+	/**
+	 * @var string
+	 */
 	protected $administrator_email_from;
 
 	/**
@@ -79,6 +84,11 @@ class Setting {
 	/**
 	 * @var string
 	 */
+	protected $auto_reply_email_replyto;
+
+	/**
+	 * @var string
+	 */
 	protected $auto_reply_email_from;
 
 	/**
@@ -90,6 +100,11 @@ class Setting {
 	 * @var boolean
 	 */
 	protected $use_confirm_page = true;
+
+	/**
+	 * @var boolean
+	 */
+	protected $use_progress_tracker = false;
 
 	/**
 	 * @var string
@@ -105,6 +120,16 @@ class Setting {
 	 * @var string
 	 */
 	protected $send_button_label = null;
+
+	/**
+	 * @var string
+	 */
+	protected $blocked_sender_source;
+
+	/**
+	 * @var string
+	 */
+	protected $blocked_sender_list;
 
 	/**
 	 * Construct.
@@ -140,12 +165,14 @@ class Setting {
 		$this->administrator_email_to      = get_post_meta( $this->form_id, 'administrator_email_to', true );
 		$this->administrator_email_subject = get_post_meta( $this->form_id, 'administrator_email_subject', true );
 		$this->administrator_email_body    = get_post_meta( $this->form_id, 'administrator_email_body', true );
+		$this->administrator_email_replyto = get_post_meta( $this->form_id, 'administrator_email_replyto', true );
 		$this->administrator_email_from    = get_post_meta( $this->form_id, 'administrator_email_from', true );
 		$this->administrator_email_sender  = get_post_meta( $this->form_id, 'administrator_email_sender', true );
 
 		$this->auto_reply_email_to      = get_post_meta( $this->form_id, 'auto_reply_email_to', true );
 		$this->auto_reply_email_subject = get_post_meta( $this->form_id, 'auto_reply_email_subject', true );
 		$this->auto_reply_email_body    = get_post_meta( $this->form_id, 'auto_reply_email_body', true );
+		$this->auto_reply_email_replyto = get_post_meta( $this->form_id, 'auto_reply_email_replyto', true );
 		$this->auto_reply_email_from    = get_post_meta( $this->form_id, 'auto_reply_email_from', true );
 		$this->auto_reply_email_sender  = get_post_meta( $this->form_id, 'auto_reply_email_sender', true );
 
@@ -169,6 +196,12 @@ class Setting {
 		$this->send_button_label = $send_button_label
 			? $send_button_label
 			: __( 'Send', 'snow-monkey-forms' );
+
+		$this->blocked_sender_source = get_post_meta( $this->form_id, 'blocked_sender_source', true );
+		$blocked_sender_list         = get_post_meta( $this->form_id, 'blocked_sender_list', true );
+		$this->blocked_sender_list   = is_string( $blocked_sender_list ) && '' !== $blocked_sender_list
+			? $blocked_sender_list
+			: '[]';
 	}
 
 	/**
@@ -200,16 +233,57 @@ class Setting {
 	 * @return \Snow_Monkey\Plugin\Forms\App\Contract\Control
 	 */
 	public function get_control( $name ) {
-		return isset( $this->controls[ $name ] ) ? $this->controls[ $name ] : false;
+		$controls = $this->get_controls();
+
+		return isset( $controls[ $name ] ) ? $controls[ $name ] : false;
 	}
 
 	/**
 	 * Return controls.
 	 *
+	 * @param boolean $merge Whether to merge data.
 	 * @return array
 	 */
-	public function get_controls() {
-		return $this->controls;
+	public function get_controls( $merge = true ) {
+		if ( ! $merge ) {
+			return $this->controls;
+		}
+
+		$new_controls = array();
+		foreach ( $this->controls as $name => $controls ) {
+			foreach ( $controls as $control ) {
+				$new_controls[ $name ] = $control;
+			}
+		}
+
+		return $new_controls;
+	}
+
+	/**
+	 * Return name of file control list.
+	 *
+	 * @return array
+	 */
+	public function get_file_names() {
+		$input_content = $this->get( 'input_content' );
+		if ( ! is_string( $input_content ) || '' === $input_content ) {
+			return array();
+		}
+
+		$blocks     = parse_blocks( $input_content );
+		$blocks     = Helper::flatten_blocks( $blocks );
+		$file_names = array();
+
+		foreach ( $blocks as $block ) {
+			if ( 'snow-monkey-forms/control-file' === $block['blockName'] ) {
+				if ( isset( $block['attrs']['name'] ) ) {
+					$name                = $block['attrs']['name'];
+					$file_names[ $name ] = $name;
+				}
+			}
+		}
+
+		return $file_names;
 	}
 
 	/**
@@ -256,18 +330,56 @@ class Setting {
 	private function _set_controls( $input_content ) {
 		preg_replace_callback(
 			'|<!-- wp:snow-monkey-forms/control-([^ ]+?) ({.+?}) /-->|ms',
-			function( $matches ) {
+			function ( $matches ) {
 				if ( ! isset( $matches[1] ) || ! isset( $matches[2] ) ) {
 					return;
 				}
 
-				$type       = $matches[1];
+				$type     = $matches[1];
+				$registry = \WP_Block_Type_Registry::get_instance();
+				$metadata = $registry->get_registered( 'snow-monkey-forms/control-' . $type );
+				if ( ! $metadata ) {
+					return;
+				}
+
+				$default_attributes = array();
+
+				foreach ( $metadata->attributes as $attribute_name => $attribute ) {
+					if ( isset( $attribute['default'] ) ) {
+						$default_attributes[ $attribute_name ] = $attribute['default'];
+					}
+				}
+
 				$attributes = json_decode( $matches[2], true );
-				$name       = ! empty( $attributes['name'] ) ? $attributes['name'] : null;
-				$control    = Helper::control( $type, Helper::block_meta_normalization( $attributes ) );
+				$attributes = array_replace_recursive( $default_attributes, $attributes );
+				$attributes = apply_filters( 'snow_monkey_forms/control/attributes', Helper::block_meta_normalization( $attributes ), $this );
+
+				if ( isset( $attributes['options'] ) && isset( $attributes['name'] ) ) {
+					$hook_name = false;
+
+					if ( 'checkboxes' === $type ) {
+						$hook_name = 'snow_monkey_forms/checkboxes/options';
+					} elseif ( 'select' === $type ) {
+						$hook_name = 'snow_monkey_forms/select/options';
+					} elseif ( 'radio-buttons' === $type ) {
+						$hook_name = 'snow_monkey_forms/radio_buttons/options';
+					}
+
+					if ( $hook_name ) {
+						$attributes['options'] = apply_filters(
+							$hook_name,
+							$attributes['options'],
+							$attributes['name'],
+							$this
+						);
+					}
+				}
+
+				$name    = ! empty( $attributes['name'] ) ? $attributes['name'] : null;
+				$control = Helper::control( $type, $attributes );
 
 				if ( $control && $name ) {
-					$this->controls[ $name ] = $control;
+					$this->controls[ $name ][] = $control;
 				}
 			},
 			$input_content

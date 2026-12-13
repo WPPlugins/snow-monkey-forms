@@ -23,19 +23,21 @@ class Url extends Contract\Control {
 	 *  - string  url
 	 *  - string  id
 	 *  - string  class
+	 *  - string  data-validations
 	 *  - boolean data-invalid
 	 */
 	protected $attributes = array(
-		'name'         => '',
-		'value'        => '',
-		'placeholder'  => '',
-		'disabled'     => false,
-		'maxlength'    => 0,
-		'size'         => 0,
-		'autocomplete' => 'url',
-		'id'           => '',
-		'class'        => 'smf-text-control__control',
-		'data-invalid' => false,
+		'name'             => '',
+		'value'            => '',
+		'placeholder'      => '',
+		'disabled'         => false,
+		'maxlength'        => 0,
+		'size'             => 0,
+		'autocomplete'     => 'url',
+		'id'               => '',
+		'class'            => 'smf-text-control__control',
+		'data-validations' => '',
+		'data-invalid'     => false,
 	);
 
 	/**
@@ -73,12 +75,28 @@ class Url extends Contract\Control {
 		$attributes = $this->get_property( 'attributes' );
 		$attributes = $this->_normalize_attributes( $attributes );
 
+		$aria_describedby = array();
+
+		$id = $this->get_attribute( 'id' );
+		if ( $id ) {
+			$aria_describedby[] = $id . '--description';
+		}
+
 		$description = $this->get_property( 'description' );
 		if ( $description ) {
+			$item_description_id = $this->get_attribute( 'name' ) . '--input-description';
+
 			$description = sprintf(
-				'<div class="smf-control-description">%1$s</div>',
+				'<div class="smf-control-description" id="%1$s">%2$s</div>',
+				esc_attr( $item_description_id ),
 				wp_kses_post( $description )
 			);
+
+			$aria_describedby[] = $item_description_id;
+		}
+
+		if ( $aria_describedby ) {
+			$attributes['aria-describedby'] = join( ' ', $aria_describedby );
 		}
 
 		return sprintf(
@@ -116,10 +134,11 @@ class Url extends Contract\Control {
 			Helper::control(
 				'hidden',
 				array(
-					'attributes' => array(
+					'attributes'  => array(
 						'name'  => $this->get_attribute( 'name' ),
 						'value' => $this->get_attribute( 'value' ),
 					),
+					'validations' => $this->get_property( 'validations' ),
 				)
 			)->confirm()
 		);

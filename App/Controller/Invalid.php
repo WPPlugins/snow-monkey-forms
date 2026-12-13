@@ -20,16 +20,21 @@ class Invalid extends Contract\Controller {
 	 */
 	protected function set_controls() {
 		$controls         = array();
-		$setting_controls = $this->setting->get( 'controls' );
+		$setting_controls = $this->setting->get_controls( false );
 
-		foreach ( $setting_controls as $name => $control ) {
-			$value = $this->responser->get( $name );
-			$control->filtering_attributes();
-			$control->save( $value );
-			$error_messages    = $this->validator->get_error_messages( $name );
-			$controls[ $name ] = $error_messages
-				? $control->invalid( implode( ' ', $error_messages ) )
-				: $control->input();
+		foreach ( $setting_controls as $name => $_controls ) {
+			$value          = $this->responser->get( $name );
+			$error_messages = $this->validator->get_error_messages( $name );
+
+			foreach ( $_controls as $i => $control ) {
+				$control->save( $value );
+
+				$error_message = $error_messages[ $i ] ?? false;
+
+				$controls[ $name ][ $i ] = $error_message
+					? $control->invalid( implode( ' ', $error_message ) )
+					: $control->input();
+			}
 		}
 
 		return $controls;
@@ -43,6 +48,8 @@ class Invalid extends Contract\Controller {
 	protected function set_action() {
 		ob_start();
 
+		Meta::the_token();
+
 		if ( true === $this->setting->get( 'use_confirm_page' ) ) {
 			Meta::the_meta_button( 'confirm', $this->setting->get( 'confirm_button_label' ) );
 			Meta::the_method( 'confirm' );
@@ -50,8 +57,6 @@ class Invalid extends Contract\Controller {
 			Meta::the_meta_button( 'complete', $this->setting->get( 'send_button_label' ) );
 			Meta::the_method( 'complete' );
 		}
-
-		Meta::the_saved_files();
 
 		return ob_get_clean();
 	}

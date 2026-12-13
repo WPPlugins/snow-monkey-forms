@@ -20,13 +20,15 @@ class Back extends Contract\Controller {
 	 */
 	protected function set_controls() {
 		$controls         = array();
-		$setting_controls = $this->setting->get( 'controls' );
+		$setting_controls = $this->setting->get_controls( false );
 
-		foreach ( $setting_controls as $name => $control ) {
+		foreach ( $setting_controls as $name => $_controls ) {
 			$value = $this->responser->get( $name );
-			$control->filtering_attributes();
-			$control->save( $value );
-			$controls[ $name ] = $control->input();
+
+			foreach ( $_controls as $control ) {
+				$control->save( $value );
+				$controls[ $name ][] = $control->input();
+			}
 		}
 
 		return $controls;
@@ -40,9 +42,10 @@ class Back extends Contract\Controller {
 	protected function set_action() {
 		ob_start();
 
+		Meta::the_token();
+
 		Meta::the_meta_button( 'confirm', $this->setting->get( 'confirm_button_label' ) );
 		Meta::the_method( 'confirm' );
-		Meta::the_saved_files();
 
 		return ob_get_clean();
 	}

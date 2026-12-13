@@ -1,8 +1,11 @@
-@import '../../../src/css/core/core';
-@import '../../../node_modules/sass-basis/src/css/basis-core';
+@use '../../../node_modules/sass-basis/src/css/core';
 
-.smf-form .smf-item {
-  .smf-select-control {
-    @include _select();
-  }
+.smf-form {
+	.smf-select-control {
+		@include core.select();
+	}
+}
+
+.smf-select-control__control {
+	color: inherit;
 }

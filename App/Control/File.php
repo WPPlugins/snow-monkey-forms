@@ -19,14 +19,16 @@ class File extends Contract\Control {
 	 *  - boolean disabled
 	 *  - string  id
 	 *  - string  class
+	 *  - string  data-validations
 	 *  - boolean data-invalid
 	 */
 	protected $attributes = array(
-		'name'         => '',
-		'disabled'     => false,
-		'id'           => '',
-		'class'        => 'smf-file-control__control',
-		'data-invalid' => false,
+		'name'             => '',
+		'disabled'         => false,
+		'id'               => '',
+		'class'            => 'smf-file-control__control',
+		'data-validations' => '',
+		'data-invalid'     => false,
 	);
 
 	/**
@@ -91,27 +93,47 @@ class File extends Contract\Control {
 			}
 		}
 
+		$aria_describedby = array();
+
+		$id = $this->get_attribute( 'id' );
+		if ( $id ) {
+			$aria_describedby[] = $id . '--description';
+		}
+
 		$description = $this->get_property( 'description' );
 		if ( $description ) {
+			$item_description_id = $this->get_attribute( 'name' ) . '--input-description';
+
 			$description = sprintf(
-				'<div class="smf-control-description">%1$s</div>',
+				'<div class="smf-control-description" id="%1$s">%2$s</div>',
+				esc_attr( $item_description_id ),
 				wp_kses_post( $description )
 			);
+
+			$aria_describedby[] = $item_description_id;
+		}
+
+		if ( $aria_describedby ) {
+			$attributes['aria-describedby'] = join( ' ', $aria_describedby );
 		}
 
 		return sprintf(
-			'<div class="smf-file-control" tabindex="0">
+			'<div class="smf-file-control %1$s">
 				<label>
-					<input type="file" %1$s>
-					<span class="smf-file-control__label">%2$s</span>
-					<span class="smf-file-control__filename">%3$s</span>
+					<input type="file" %2$s>
+					<span class="smf-file-control__label">%3$s</span>
+					<span class="smf-file-control__filename smf-file-control__filename--no-file">%4$s</span>
+					<span class="smf-file-control__filename smf-file-control__filename--has-file"></span>
 				</label>
-				%4$s
+				<button type="button" class="smf-file-control__clear">%5$s</button>
 			</div>
-			%5$s',
+			%6$s
+			%7$s',
+			$value ? 'smf-file-control--uploaded' : '',
 			$this->_generate_attributes_string( $attributes ),
 			__( 'Choose file', 'snow-monkey-forms' ),
 			__( 'No file chosen', 'snow-monkey-forms' ),
+			__( 'Clear', 'snow-monkey-forms' ),
 			$value,
 			$description
 		);
@@ -137,15 +159,16 @@ class File extends Contract\Control {
 
 		return sprintf(
 			'%1$s%2$s%3$s',
-			esc_html( basename( $this->get_property( 'value' ) ) ),
+			esc_html( $this->get_property( 'value' ) ? basename( $this->get_property( 'value' ) ) : '' ),
 			$description,
 			Helper::control(
 				'hidden',
 				array(
-					'attributes' => array(
+					'attributes'  => array(
 						'name'  => $this->get_attribute( 'name' ),
 						'value' => $this->get_property( 'value' ),
 					),
+					'validations' => $this->get_property( 'validations' ),
 				)
 			)->confirm()
 		);

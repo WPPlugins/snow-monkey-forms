@@ -35,7 +35,7 @@ abstract class Control {
 				if ( $is_array_both || $is_string_both ) {
 					// If "validations" and "attributes", merge. Otherwise, overwrite.
 					if ( 'validations' === $key || 'attributes' === $key ) {
-						$this->set_property( $key, array_merge( $property, $value ) );
+						$this->set_property( $key, array_replace_recursive( $property, $value ) );
 					} else {
 						$this->set_property( $key, $value );
 					}
@@ -54,6 +54,22 @@ abstract class Control {
 				}
 			}
 		}
+
+		$validations = $this->get_property( 'validations' );
+		$this->set_attribute(
+			'data-validations',
+			implode(
+				' ',
+				array_keys(
+					array_filter(
+						$validations,
+						function ( $value ) {
+							return $value;
+						}
+					)
+				)
+			)
+		);
 
 		$this->_init();
 	}
@@ -94,16 +110,6 @@ abstract class Control {
 	abstract public function invalid( $message = '' );
 
 	/**
-	 * Filtering attributes.
-	 */
-	public function filtering_attributes() {
-		$this->set_property(
-			'attributes',
-			apply_filters( 'snow_monkey_forms/control/attributes', $this->get_property( 'attributes' ) )
-		);
-	}
-
-	/**
 	 * Normalize attributes array.
 	 *
 	 * @param array $_attributes Array of attribute.
@@ -114,7 +120,7 @@ abstract class Control {
 
 		foreach ( $_attributes as $key => $value ) {
 			if (
-				'' === $value && 'value' !== $key
+				( '' === $value && 'value' !== $key )
 				|| false === $value
 				|| is_null( $value )
 				|| is_array( $value )
@@ -271,7 +277,7 @@ abstract class Control {
 			$delimiter,
 			array_filter(
 				array_map(
-					function( $control ) use ( $method ) {
+					function ( $control ) use ( $method ) {
 						if ( method_exists( $control, $method ) ) {
 							return $control->$method();
 						}

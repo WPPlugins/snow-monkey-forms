@@ -23,7 +23,7 @@ class Helper {
 		$class_name = '\Snow_Monkey\Plugin\Forms\App\Control\\' . static::_generate_control_class_name( $type );
 
 		if ( ! class_exists( $class_name ) ) {
-			throw new \LogicException( sprintf( '[Snow Monkey Forms] Not found the class: %1$s.', $class_name ) );
+			throw new \LogicException( sprintf( '[Snow Monkey Forms] Not found the class: %1$s.', esc_html( $class_name ) ) );
 		}
 
 		return new $class_name( $properties );
@@ -35,15 +35,15 @@ class Helper {
 	 *  - foo_bar => FooBar
 	 *  - FooBar  => Foobar
 	 *
-	 * @param string $string Control class name.
+	 * @param string $value Control class name.
 	 * @return string
 	 */
-	protected static function _generate_control_class_name( $string ) {
+	protected static function _generate_control_class_name( $value ) {
 		$class_name_array = array_map(
-			function( $string ) {
-				return ucfirst( strtolower( $string ) );
+			function ( $value ) {
+				return ucfirst( strtolower( $value ) );
 			},
-			explode( '-', $string )
+			explode( '-', $value )
 		);
 
 		return implode( '', $class_name_array );
@@ -57,8 +57,7 @@ class Helper {
 	 */
 	public static function the_control( $type, $properties ) {
 		$control = static::control( $type, $properties );
-		$control->filtering_attributes();
-		echo $control->input(); // xss ok.
+		echo $control->input(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**
@@ -86,7 +85,7 @@ class Helper {
 					$decoded                    = json_decode( sprintf( '{%1$s}', $value ), true );
 					$decoded                    = is_array( $decoded ) ? $decoded : array( $value => $value );
 					$decoded                    = is_array( $decoded ) && ! $decoded ? array( '' => '' ) : $decoded;
-					$options[ key( $decoded ) ] = $decoded;
+					$options[ key( $decoded ) ] = current( $decoded );
 				}
 			}
 			$attributes['options'] = $options ? $options : array();
@@ -117,7 +116,7 @@ class Helper {
 	public static function flatten_blocks( $blocks ) {
 		return array_reduce(
 			$blocks,
-			function( $carry, $block ) {
+			function ( $carry, $block ) {
 				array_push( $carry, array_diff_key( $block, array_flip( array( 'innerBlocks' ) ) ) );
 				if ( isset( $block['innerBlocks'] ) ) {
 					$inner_blocks = static::flatten_blocks( $block['innerBlocks'] );
@@ -128,5 +127,62 @@ class Helper {
 			},
 			array()
 		);
+	}
+
+	/**
+	 * Return true when form ID format is valid.
+	 *
+	 * @param mixed $form_id Form ID.
+	 * @return boolean
+	 */
+	protected static function _is_valid_form_id_format( $form_id ) {
+		if ( ! is_scalar( $form_id ) ) {
+			return false;
+		}
+
+		$form_id = (string) $form_id;
+		if ( '' === $form_id || ! preg_match( '/^[0-9]+$/', $form_id ) ) {
+			return false;
+		}
+
+		$form_id = absint( $form_id );
+		if ( 0 === $form_id ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * Validate and sanitize form ID.
+	 *
+	 * @param mixed $form_id Form ID.
+	 * @return int|false
+	 */
+	public static function sanitize_form_id( $form_id ) {
+		if ( false === static::_is_valid_form_id_format( $form_id ) ) {
+			return false;
+		}
+
+		return absint( $form_id );
+	}
+
+	/**
+	 * Return true when token format is valid.
+	 *
+	 * @param mixed $token Token value.
+	 * @return boolean
+	 */
+	public static function is_valid_token_format( $token ) {
+		if ( ! is_scalar( $token ) ) {
+			return false;
+		}
+
+		$token = (string) $token;
+		if ( '' === $token ) {
+			return false;
+		}
+
+		return (bool) preg_match( '|^[a-z0-9]+$|', $token );
 	}
 }

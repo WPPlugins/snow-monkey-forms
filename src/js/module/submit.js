@@ -9,31 +9,27 @@ const closest = ( el, targetClass ) => {
 };
 
 const maybeHasControls = ( method ) => {
-	return (
-		'' === method ||
-		'back' === method ||
-		'invalid' === method ||
-		'confirm' === method
-	);
+	return 'back' === method || 'invalid' === method || 'confirm' === method;
 };
 
 const maybeComplete = ( method ) => {
 	return 'complete' === method || 'systemerror' === method;
 };
 
-export default function submit( event ) {
-	event.preventDefault();
-
-	const form = event.target;
+async function fetchView( form, options ) {
 	const focusPoint = form.querySelector( '.smf-focus-point' );
 	const contents = form.querySelector( '.smf-form' );
 	const actionArea = form.querySelector( '.smf-action' );
 	const formData = new FormData( form );
 	const clickedButton = actionArea.querySelector( '[data-clicked="true"]' );
-	const submitter = event.submitter || clickedButton;
+	const submitter =
+		clickedButton || actionArea.querySelector( '[type="submit"]' );
 	const icon = !! submitter
 		? submitter.querySelector( '.smf-sending' )
 		: undefined;
+	if ( !! submitter ) {
+		submitter.setAttribute( 'disabled', 'disabled' );
+	}
 	if ( !! icon ) {
 		icon.setAttribute( 'aria-hidden', 'false' );
 	}
@@ -81,10 +77,20 @@ export default function submit( event ) {
 	const replaceControls = ( controls ) => {
 		for ( const key in controls ) {
 			const control = controls[ key ];
-			const placeholder = form.querySelector(
-				`.smf-placeholder[data-name="${ key }"]`
-			);
-			placeholder.innerHTML = control;
+
+			if ( Array.isArray( control ) ) {
+				const placeholders = form.querySelectorAll(
+					`.smf-placeholder[data-name="${ key }"]`
+				);
+				placeholders.forEach( ( placeholder, i ) => {
+					placeholder.innerHTML = control[ i ];
+				} );
+			} else {
+				const placeholder = form.querySelector(
+					`.smf-placeholder[data-name="${ key }"]`
+				);
+				placeholder.innerHTML = control;
+			}
 		}
 	};
 
@@ -107,11 +113,15 @@ export default function submit( event ) {
 		if ( 0 < errorMessages.length ) {
 			const firstErrorMessage = errorMessages[ 0 ];
 			const placeholder = closest( firstErrorMessage, 'smf-placeholder' );
+			const focusableControlSelector = [
+				'input:not([type="hidden"]):not([disabled])',
+				'select:not([disabled])',
+				'textarea:not([disabled])',
+				'button:not([disabled])',
+			].join( ', ' );
 			const firstErrorControl =
 				!! placeholder &&
-				placeholder.querySelector(
-					'input, select, textarea, button, .smf-file-control'
-				);
+				placeholder.querySelector( focusableControlSelector );
 			if ( !! firstErrorControl ) {
 				firstErrorControl.focus();
 			}
@@ -119,21 +129,53 @@ export default function submit( event ) {
 	};
 
 	const doneCallback = ( response ) => {
+		if ( !! submitter ) {
+			submitter.removeAttribute( 'disabled' );
+		}
 		if ( !! icon ) {
 			icon.setAttribute( 'aria-hidden', 'true' );
 		}
 
-		response = JSON.parse( response );
-		if ( 'undefined' === typeof response.method ) {
+		const method = response?.method;
+
+		if ( ! method ) {
 			failCallback();
 			return;
 		}
 
-		const method = response.method;
-
 		form.setAttribute( 'data-screen', method );
 
+		const progressTracker = form.querySelector( '.smf-progress-tracker' );
+		if ( !! progressTracker ) {
+			const progressTrackerItems = [].slice.call(
+				progressTracker.querySelectorAll(
+					'.smf-progress-tracker__item'
+				)
+			);
+			progressTrackerItems.forEach( ( item ) => {
+				item.setAttribute( 'aria-current', 'false' );
+				item.querySelector(
+					'.smf-progress-tracker__item__text [aria-hidden]'
+				).setAttribute( 'aria-hidden', 'true' );
+			} );
+
+			const targetItem =
+				'confirm' === method || 'complete' === method
+					? progressTracker.querySelector(
+							`.smf-progress-tracker__item--${ method }`
+						)
+					: progressTracker.querySelector(
+							`.smf-progress-tracker__item--input`
+						);
+			targetItem.setAttribute( 'aria-current', 'true' );
+		}
+
 		replaceAction( response.action );
+		if ( method === 'input' ) {
+			addCustomEvent( form, 'smf.input', detail );
+			return;
+		}
+
 		[].slice
 			.call( form.querySelectorAll( '.smf-placeholder' ) )
 			.forEach( ( element ) => {
@@ -163,23 +205,23 @@ export default function submit( event ) {
 		detail.status = method;
 		switch ( detail.status ) {
 			case 'back':
-				addCustomEvent( event.target, 'smf.back', detail );
+				addCustomEvent( form, 'smf.back', detail );
 				break;
 			case 'confirm':
-				addCustomEvent( event.target, 'smf.confirm', detail );
+				addCustomEvent( form, 'smf.confirm', detail );
 				break;
 			case 'complete':
-				addCustomEvent( event.target, 'smf.complete', detail );
+				addCustomEvent( form, 'smf.complete', detail );
 				break;
 			case 'invalid':
-				addCustomEvent( event.target, 'smf.invalid', detail );
+				addCustomEvent( form, 'smf.invalid', detail );
 				break;
 			case 'systemerror':
-				addCustomEvent( event.target, 'smf.systemerror', detail );
+				addCustomEvent( form, 'smf.systemerror', detail );
 				break;
 		}
 
-		addCustomEvent( event.target, 'smf.submit', detail );
+		addCustomEvent( form, 'smf.submit', detail );
 	};
 
 	const failCallback = ( statusText = null ) => {
@@ -206,22 +248,45 @@ export default function submit( event ) {
 		focusFocusPoint();
 
 		detail.status = 'systemerror';
-		addCustomEvent( event.target, 'smf.systemerror', detail );
+		addCustomEvent( form, 'smf.systemerror', detail );
 	};
 
-	addCustomEvent( event.target, 'smf.beforesubmit', detail );
+	addCustomEvent( form, 'smf.beforesubmit', detail );
 
-	const xhr = new XMLHttpRequest();
-	xhr.onreadystatechange = () => {
-		if ( 4 === xhr.readyState ) {
-			if ( 200 === xhr.status && !! xhr.status ) {
-				doneCallback( JSON.parse( xhr.response ) );
-			} else {
-				failCallback( xhr?.statusText );
-			}
+	try {
+		const response = await fetch( snowmonkeyforms.view_json_url, options );
+		if ( response.ok ) {
+			const json = await response.json();
+			doneCallback( JSON.parse( json ) );
+		} else {
+			throw new Error( response.statusText );
 		}
-	};
-	xhr.open( 'POST', snowmonkeyforms.view_json_url, true );
+	} catch ( error ) {
+		failCallback( error );
+	}
+}
 
-	xhr.send( formData );
+export function init( form ) {
+	const getMetaValue = ( name ) =>
+		form.querySelector( `[name="snow-monkey-forms-meta[${ name }]"]` )
+			?.value ?? false;
+
+	fetchView( form, {
+		method: 'GET',
+		headers: {
+			'x-smf-formid': getMetaValue( 'formid' ),
+			'x-smf-source-post-id': getMetaValue( 'source_post_id' ),
+			'x-smf-form-hash': getMetaValue( 'form_hash' ),
+		},
+	} );
+}
+
+export function submit( form ) {
+	fetchView( form, {
+		method: 'POST',
+		body: new FormData( form ),
+		headers: {
+			'X-WP-Nonce': snowmonkeyforms?.nonce,
+		},
+	} );
 }

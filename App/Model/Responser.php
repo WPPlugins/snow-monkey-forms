@@ -7,6 +7,8 @@
 
 namespace Snow_Monkey\Plugin\Forms\App\Model;
 
+use Snow_Monkey\Plugin\Forms\App\Model\Meta;
+
 class Responser {
 
 	/**
@@ -49,7 +51,7 @@ class Responser {
 	 * @return json
 	 */
 	public function send( $method, array $controls = array(), $action = '', $message = '' ) {
-		return json_encode(
+		return wp_json_encode(
 			array(
 				'method'   => $method,
 				'data'     => $this->data,
@@ -78,5 +80,24 @@ class Responser {
 	 */
 	public function get_all() {
 		return $this->data;
+	}
+
+	/**
+	 * Update data.
+	 *
+	 * @param string $name The form field name.
+	 * @param string $value The value.
+	 */
+	public function update( $name, $value ) {
+		$this->data[ $name ] = $value;
+	}
+
+	/**
+	 * Return form meta data.
+	 *
+	 * @return Snow_Monkey\Plugin\Forms\App\Model\Meta|null
+	 */
+	public function get_meta() {
+		return $this->get( Meta::get_key() ) ? $this->get( Meta::get_key() ) : null;
 	}
 }

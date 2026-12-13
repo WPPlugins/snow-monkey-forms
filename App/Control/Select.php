@@ -19,15 +19,17 @@ class Select extends Contract\Control {
 	 *  - string  autocomplete
 	 *  - string  id
 	 *  - string  class
+	 *  - string  data-validations
 	 *  - boolean data-invalid
 	 */
 	protected $attributes = array(
-		'name'         => '',
-		'disabled'     => false,
-		'autocomplete' => '',
-		'id'           => '',
-		'class'        => 'smf-select-control__control',
-		'data-invalid' => false,
+		'name'             => '',
+		'disabled'         => false,
+		'autocomplete'     => '',
+		'id'               => '',
+		'class'            => 'smf-select-control__control',
+		'data-validations' => '',
+		'data-invalid'     => false,
 	);
 
 	/**
@@ -65,10 +67,7 @@ class Select extends Contract\Control {
 	 */
 	protected function _init() {
 		$children = array();
-		foreach ( $this->get_property( 'options' ) as $option ) {
-			$value = array_keys( $option )[0];
-			$label = array_values( $option )[0];
-
+		foreach ( $this->get_property( 'options' ) as $value => $label ) {
 			$children[] = Helper::control(
 				'option',
 				array(
@@ -114,12 +113,28 @@ class Select extends Contract\Control {
 		}
 		$this->_set_children( $children );
 
+		$aria_describedby = array();
+
+		$id = $this->get_attribute( 'id' );
+		if ( $id ) {
+			$aria_describedby[] = $id . '--description';
+		}
+
 		$description = $this->get_property( 'description' );
 		if ( $description ) {
+			$item_description_id = $this->get_attribute( 'name' ) . '--input-description';
+
 			$description = sprintf(
-				'<div class="smf-control-description">%1$s</div>',
+				'<div class="smf-control-description" id="%1$s">%2$s</div>',
+				esc_attr( $item_description_id ),
 				wp_kses_post( $description )
 			);
+
+			$aria_describedby[] = $item_description_id;
+		}
+
+		if ( $aria_describedby ) {
+			$attributes['aria-describedby'] = join( ' ', $aria_describedby );
 		}
 
 		return sprintf(
@@ -161,7 +176,10 @@ class Select extends Contract\Control {
 		}
 
 		return sprintf(
-			'%1$s%2$s',
+			'<div data-validations="%1$s">
+				%2$s%3$s
+			</div>',
+			$this->get_attribute( 'data-validations' ),
 			$this->_children( 'confirm' ),
 			$description
 		);

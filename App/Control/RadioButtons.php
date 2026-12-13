@@ -14,10 +14,12 @@ class RadioButtons extends Contract\Control {
 
 	/**
 	 * @var array
+	 *  - string  data-validations
 	 *  - boolean data-invalid
 	 */
 	protected $attributes = array(
-		'data-invalid' => false,
+		'data-validations' => '',
+		'data-invalid'     => false,
 	);
 
 	/**
@@ -44,6 +46,21 @@ class RadioButtons extends Contract\Control {
 	 * @var string
 	 */
 	protected $name = '';
+
+	/**
+	 * @var boolean
+	 */
+	protected $grouping = false;
+
+	/**
+	 * @var string
+	 */
+	protected $legend = '';
+
+	/**
+	 * @var boolean
+	 */
+	protected $legend_invisible = false;
 
 	/**
 	 * @var boolean
@@ -79,10 +96,7 @@ class RadioButtons extends Contract\Control {
 	 */
 	protected function _init() {
 		$children = array();
-		foreach ( $this->get_property( 'options' ) as $option ) {
-			$value = array_keys( $option )[0];
-			$label = array_values( $option )[0];
-
+		foreach ( $this->get_property( 'options' ) as $value => $label ) {
 			$children[] = Helper::control(
 				'radio-button',
 				array(
@@ -119,29 +133,64 @@ class RadioButtons extends Contract\Control {
 
 		$direction = $this->get_property( 'direction' );
 		$classes   = array();
-		$classes[] = 'smf-radio-cuttons-control';
+		$classes[] = 'smf-radio-buttons-control';
 		if ( $direction ) {
 			$classes[] = 'smf-radio-buttons-control--' . $direction;
 		}
 
+		$aria_describedby = array();
+
 		$description = $this->get_property( 'description' );
 		if ( $description ) {
+			$item_description_id = $this->get_property( 'name' ) . '--input-description';
+
 			$description = sprintf(
-				'<div class="smf-control-description">%1$s</div>',
+				'<div class="smf-control-description" id="%1$s">%2$s</div>',
+				esc_attr( $item_description_id ),
 				wp_kses_post( $description )
+			);
+
+			$aria_describedby[] = $item_description_id;
+		}
+
+		if ( $aria_describedby ) {
+			$attributes['aria-describedby'] = join( ' ', $aria_describedby );
+		}
+
+		$grouping = $this->get_property( 'grouping' );
+		if ( $grouping ) {
+			$legend           = $this->get_property( 'legend' );
+			$legend_invisible = $this->get_property( 'legend_invisible' );
+
+			$html = sprintf(
+				'<div class="%1$s">
+					<fieldset class="smf-control-fieldset">
+						<legend class="smf-control-legend %3$s">%4$s</legend>
+						<div class="smf-radio-buttons-control__control" role="radiogroup" %2$s>%5$s</div>
+					</fieldset>
+				</div>
+				%6$s',
+				esc_attr( implode( ' ', $classes ) ),
+				$this->_generate_attributes_string( $attributes ),
+				$legend_invisible ? 'screen-reader-text' : '',
+				wp_kses_post( $legend ),
+				$this->_children( 'input' ),
+				$description
+			);
+		} else {
+			$html = sprintf(
+				'<div class="%1$s">
+					<div class="smf-radio-buttons-control__control" role="radiogroup" %2$s>%3$s</div>
+				</div>
+				%4$s',
+				esc_attr( implode( ' ', $classes ) ),
+				$this->_generate_attributes_string( $attributes ),
+				$this->_children( 'input' ),
+				$description
 			);
 		}
 
-		return sprintf(
-			'<div class="%1$s" %2$s>
-				<div class="smf-radio-buttons-control__control">%3$s</div>
-			</div>
-			%4$s',
-			esc_attr( implode( ' ', $classes ) ),
-			$this->_generate_attributes_string( $attributes ),
-			$this->_children( 'input' ),
-			$description
-		);
+		return $html;
 	}
 
 	/**
@@ -171,7 +220,10 @@ class RadioButtons extends Contract\Control {
 		}
 
 		return sprintf(
-			'%1$s%2$s',
+			'<div data-validations="%1$s">
+				%2$s%3$s
+			</div>',
+			$this->get_attribute( 'data-validations' ),
 			$this->_children( 'confirm' ),
 			$description
 		);

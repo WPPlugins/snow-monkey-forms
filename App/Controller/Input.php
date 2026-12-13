@@ -19,7 +19,16 @@ class Input extends Contract\Controller {
 	 * @return array
 	 */
 	protected function set_controls() {
-		return $this->controls;
+		$controls         = array();
+		$setting_controls = $this->setting->get_controls( false );
+
+		foreach ( $setting_controls as $name => $_controls ) {
+			foreach ( $_controls as $control ) {
+				$controls[ $name ][] = $control->input();
+			}
+		}
+
+		return $controls;
 	}
 
 	/**
@@ -29,6 +38,8 @@ class Input extends Contract\Controller {
 	 */
 	protected function set_action() {
 		ob_start();
+
+		Meta::the_token();
 
 		if ( true === $this->setting->get( 'use_confirm_page' ) ) {
 			Meta::the_meta_button( 'confirm', $this->setting->get( 'confirm_button_label' ) );

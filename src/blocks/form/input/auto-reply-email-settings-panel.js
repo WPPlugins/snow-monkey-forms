@@ -18,6 +18,7 @@ export default function () {
 	return (
 		<PanelBody title={ __( 'Auto reply email', 'snow-monkey-forms' ) }>
 			<TextControl
+				__nextHasNoMarginBottom
 				label={ __( 'To (Email address)', 'snow-monkey-forms' ) }
 				help={ __(
 					'Enter the name attribute value of the installed email form field in the following format: {name}',
@@ -25,7 +26,7 @@ export default function () {
 				) }
 				value={ meta.auto_reply_email_to }
 				onChange={ ( value ) =>
-					setMeta( { auto_reply_email_to: value } )
+					setMeta( { ...meta, auto_reply_email_to: value } )
 				}
 				style={
 					! meta.auto_reply_email_to &&
@@ -37,10 +38,11 @@ export default function () {
 			/>
 
 			<TextControl
+				__nextHasNoMarginBottom
 				label={ __( 'Subject', 'snow-monkey-forms' ) }
 				value={ meta.auto_reply_email_subject }
 				onChange={ ( value ) =>
-					setMeta( { auto_reply_email_subject: value } )
+					setMeta( { ...meta, auto_reply_email_subject: value } )
 				}
 				style={
 					!! meta.auto_reply_email_to &&
@@ -51,10 +53,11 @@ export default function () {
 			/>
 
 			<TextareaControl
+				__nextHasNoMarginBottom
 				label={ __( 'Body', 'snow-monkey-forms' ) }
 				value={ meta.auto_reply_email_body }
 				onChange={ ( value ) =>
-					setMeta( { auto_reply_email_body: value } )
+					setMeta( { ...meta, auto_reply_email_body: value } )
 				}
 				style={
 					!! meta.auto_reply_email_to && ! meta.auto_reply_email_body
@@ -64,20 +67,32 @@ export default function () {
 			/>
 
 			<TextControl
-				label={ __( 'From (Email address)', 'snow-monkey-forms' ) }
+				__nextHasNoMarginBottom
+				label={ __( 'Reply-To (Email address)', 'snow-monkey-forms' ) }
 				help={ __( 'Optional', 'snow-monkey-forms' ) }
-				value={ meta.auto_reply_email_from }
+				value={ meta.auto_reply_email_replyto }
 				onChange={ ( value ) =>
-					setMeta( { auto_reply_email_from: value } )
+					setMeta( { ...meta, auto_reply_email_replyto: value } )
 				}
 			/>
 
 			<TextControl
+				__nextHasNoMarginBottom
+				label={ __( 'From (Email address)', 'snow-monkey-forms' ) }
+				help={ __( 'Optional', 'snow-monkey-forms' ) }
+				value={ meta.auto_reply_email_from }
+				onChange={ ( value ) =>
+					setMeta( { ...meta, auto_reply_email_from: value } )
+				}
+			/>
+
+			<TextControl
+				__nextHasNoMarginBottom
 				label={ __( 'Sender', 'snow-monkey-forms' ) }
 				help={ __( 'Optional', 'snow-monkey-forms' ) }
 				value={ meta.auto_reply_email_sender }
 				onChange={ ( value ) =>
-					setMeta( { auto_reply_email_sender: value } )
+					setMeta( { ...meta, auto_reply_email_sender: value } )
 				}
 			/>
 

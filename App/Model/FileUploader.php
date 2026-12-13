@@ -14,7 +14,7 @@ use Snow_Monkey\Plugin\Forms\App\Model\Meta;
 class FileUploader {
 
 	/**
-	 * $_FILES
+	 * $_FILES.
 	 *
 	 * @var array
 	 */
@@ -23,7 +23,7 @@ class FileUploader {
 	/**
 	 * Constructor.
 	 *
-	 * @params array $_FILES
+	 * @param array $files $_FILES.
 	 */
 	public function __construct( $files ) {
 		$this->files = $files;
@@ -81,43 +81,30 @@ class FileUploader {
 	 * @return boolean
 	 */
 	public function exist_file_controls() {
-		return ! ! array_keys( $this->files );
+		return (bool) array_keys( $this->files );
 	}
 
 	/**
-	 * Save uploaded files.
+	 * Save uploaded filenames.
 	 *
-	 * @return false|array Array of file url.
+	 * @return array Array of file url.
 	 */
 	public function save_uploaded_files() {
 		$files = $this->_get_uploaded_files();
 		if ( ! $files ) {
-			return false;
+			return array();
 		}
 
 		$failed_saved_files = $this->set_error_code( array() );
 
-		$save_dir    = Directory::get();
 		$saved_files = array();
 		foreach ( $files as $name => $file ) {
 			if ( array_key_exists( $name, $failed_saved_files ) ) {
 				continue;
 			}
 
-			$filename = $file->save( sprintf( '%1$s-%2$s', $name, $file->get_filename() ) );
-			if ( file_exists( path_join( $save_dir, $filename ) ) ) {
-				$saved_files[ $name ] = $filename;
-			}
+			$saved_files[ $name ] = $file->save( $name, sprintf( '%1$s-%2$s', $name, $file->get_filename() ) );
 		}
-
-		Meta::set_saved_files(
-			array_unique(
-				array_merge(
-					Meta::get_saved_files(),
-					array_keys( $saved_files )
-				)
-			)
-		);
 
 		return array_merge( $saved_files, $failed_saved_files );
 	}
@@ -162,69 +149,69 @@ class FileUploader {
 			return false;
 		}
 
-		switch ( $wp_check_filetype['ext'] ) {
-			case 'avi':
-				$wp_check_filetype['type'] = array(
-					'application/x-troff-msvideo',
-					'video/avi',
-					'video/msvideo',
-					'video/x-msvideo',
-				);
-				break;
-			case 'mp3':
-				$wp_check_filetype['type'] = array(
-					'audio/mpeg3',
-					'audio/x-mpeg3',
-					'video/mpeg',
-					'video/x-mpeg',
-					'audio/mpeg',
-				);
-				break;
-			case 'mpg':
-				$wp_check_filetype['type'] = array(
-					'audio/mpeg',
-					'video/mpeg',
-				);
-				break;
-			case 'docx':
-				$wp_check_filetype['type'] = array(
-					$wp_check_filetype['type'],
-					'application/zip',
-					'application/msword',
-				);
-				break;
-			case 'xlsx':
-				$wp_check_filetype['type'] = array(
-					$wp_check_filetype['type'],
-					'application/zip',
-					'application/excel',
-					'application/msexcel',
-					'application/vnd.ms-excel',
-				);
-				break;
-			case 'pptx':
-				$wp_check_filetype['type'] = array(
-					$wp_check_filetype['type'],
-					'application/zip',
-					'application/mspowerpoint',
-					'application/powerpoint',
-					'application/ppt',
-				);
-				break;
-		}
+		if ( class_exists( '\finfo' ) ) {
+			switch ( $wp_check_filetype['ext'] ) {
+				case 'avi':
+					$wp_check_filetype['type'] = array(
+						'application/x-troff-msvideo',
+						'video/avi',
+						'video/msvideo',
+						'video/x-msvideo',
+					);
+					break;
+				case 'mp3':
+					$wp_check_filetype['type'] = array(
+						'audio/mpeg3',
+						'audio/x-mpeg3',
+						'video/mpeg',
+						'video/x-mpeg',
+						'audio/mpeg',
+					);
+					break;
+				case 'mpg':
+					$wp_check_filetype['type'] = array(
+						'audio/mpeg',
+						'video/mpeg',
+					);
+					break;
+				case 'docx':
+					$wp_check_filetype['type'] = array(
+						$wp_check_filetype['type'],
+						'application/zip',
+						'application/msword',
+					);
+					break;
+				case 'xlsx':
+					$wp_check_filetype['type'] = array(
+						$wp_check_filetype['type'],
+						'application/zip',
+						'application/excel',
+						'application/msexcel',
+						'application/vnd.ms-excel',
+					);
+					break;
+				case 'pptx':
+					$wp_check_filetype['type'] = array(
+						$wp_check_filetype['type'],
+						'application/zip',
+						'application/mspowerpoint',
+						'application/powerpoint',
+						'application/ppt',
+					);
+					break;
+			}
 
-		$finfo = new \finfo( FILEINFO_MIME_TYPE );
-		$type  = $finfo->file( $filepath );
-		if ( false === $finfo ) {
-			return false;
-		}
-
-		if ( is_array( $wp_check_filetype['type'] ) ) {
-			if ( ! in_array( $type, $wp_check_filetype['type'], true ) ) {
+			$finfo = new \finfo( FILEINFO_MIME_TYPE );
+			$type  = $finfo->file( $filepath );
+			if ( false === $finfo ) {
 				return false;
 			}
-		} else {
-			if ( $type !== $wp_check_filetype['type'] ) {
+
+			if ( is_array( $wp_check_filetype['type'] ) ) {
+				if ( ! in_array( $type, $wp_check_filetype['type'], true ) ) {
+					return false;
+				}
+			} elseif ( $type !== $wp_check_filetype['type'] ) {
 				return false;
 			}
 		}

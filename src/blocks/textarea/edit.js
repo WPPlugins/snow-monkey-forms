@@ -17,6 +17,8 @@ import {
 import { stringToNumber, uniqId } from '../helper';
 import withValidations from '../../../hoc/with-validations';
 
+import metadata from './block.json';
+
 const Edit = ( { attributes, setAttributes } ) => {
 	const {
 		name,
@@ -29,13 +31,27 @@ const Edit = ( { attributes, setAttributes } ) => {
 		controlClass,
 		description,
 		isDisplayDescriptionConfirm,
+		validations,
 	} = attributes;
+
+	useEffect( () => {
+		const mergedValidations = JSON.stringify( {
+			...JSON.parse( metadata.attributes.validations.default ),
+			...JSON.parse( validations ),
+		} );
+
+		if ( mergedValidations !== validations ) {
+			setAttributes( {
+				validations: mergedValidations,
+			} );
+		}
+	}, [ setAttributes, validations ] );
 
 	useEffect( () => {
 		if ( '' === name ) {
 			setAttributes( { name: `textarea-${ uniqId() }` } );
 		}
-	} );
+	}, [ name ] );
 
 	const blockProps = useBlockProps( {
 		className: 'smf-placeholder',
@@ -53,6 +69,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 					/>
 
 					<TextControl
+						__nextHasNoMarginBottom
 						label={ __( 'rows', 'snow-monkey-forms' ) }
 						help={ __( 'Number of lines', 'snow-monkey-forms' ) }
 						type="number"
@@ -118,6 +135,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 					title={ __( 'Block settings', 'snow-monkey-forms' ) }
 				>
 					<TextControl
+						__nextHasNoMarginBottom
 						label={ __( 'Description', 'snow-monkey-forms' ) }
 						value={ description }
 						onChange={ ( attribute ) =>
@@ -126,6 +144,7 @@ const Edit = ( { attributes, setAttributes } ) => {
 					/>
 
 					<ToggleControl
+						__nextHasNoMarginBottom
 						label={ __(
 							'Description is also displayed on the confirmation screen',
 							'snow-monkey-forms'
@@ -151,6 +170,15 @@ const Edit = ( { attributes, setAttributes } ) => {
 						disabled="disabled"
 						id={ id || undefined }
 						className={ `smf-textarea-control__control ${ controlClass }` }
+						data-validations={
+							Object.keys(
+								Object.fromEntries(
+									Object.entries(
+										JSON.parse( validations )
+									).filter( ( [ , v ] ) => !! v )
+								)
+							).join( ' ' ) || undefined
+						}
 					/>
 				</div>
 				{ description && (

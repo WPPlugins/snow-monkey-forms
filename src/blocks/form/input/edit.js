@@ -11,14 +11,13 @@ import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 
 import FormSettingsPanel from './form-settings-panel';
+import EmailBlockSettingsPanel from './email-block-settings-panel';
 import AdministratorEmailSettingsPanel from './administrator-email-settings-panel';
 import AutoReplyEmailSettingsPanel from './auto-reply-email-settings-panel';
 
 export default function ( props ) {
 	const { attributes, setAttributes, className } = props;
-	const { formStyle } = attributes;
-
-	const allowedBlocks = [ 'snow-monkey-forms/item' ];
+	const { formStyle, templateLock } = attributes;
 
 	const classes = classnames( 'smf-form', className, {
 		[ formStyle ]: !! formStyle,
@@ -33,8 +32,8 @@ export default function ( props ) {
 			className: classes,
 		},
 		{
-			allowedBlocks,
-			templateLock: false,
+			templateLock,
+			prioritizedInserterBlocks: [ 'snow-monkey-forms/item' ],
 		}
 	);
 
@@ -50,10 +49,11 @@ export default function ( props ) {
 
 				<AdministratorEmailSettingsPanel />
 				<AutoReplyEmailSettingsPanel />
+				<EmailBlockSettingsPanel />
 			</InspectorControls>
 
 			<div { ...blockProps }>
-				<div className="components-panel__header edit-post-sidebar-header">
+				<div className="components-panel__header edit-post-sidebar-header snow-monkey-forms-setting-panel__header">
 					{ __( 'Input', 'snow-monkey-forms' ) }
 
 					<Button
@@ -67,7 +67,7 @@ export default function ( props ) {
 						{ __( 'Open the form settings', 'snow-monkey-forms' ) }
 					</Button>
 				</div>
-				<div className="components-panel__body is-opened">
+				<div className="components-panel__body is-opened snow-monkey-forms-setting-panel__body">
 					<div { ...innerBlocksProps } />
 				</div>
 			</div>

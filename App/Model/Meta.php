@@ -20,14 +20,19 @@ class Meta {
 	private static $singleton;
 
 	/**
-	 * @var array
+	 * @var int
 	 */
-	protected static $saved_files = array();
+	protected static $formid;
+
+	/**
+	 * @var string
+	 */
+	protected static $form_hash;
 
 	/**
 	 * @var int
 	 */
-	protected static $formid;
+	protected static $source_post_id;
 
 	/**
 	 * @var string
@@ -38,6 +43,11 @@ class Meta {
 	 * @var string input|confirm|complete|invalid|systemerror
 	 */
 	protected static $method;
+
+	/**
+	 * @var WP_User
+	 */
+	protected static $sender;
 
 	/**
 	 * Constructor.
@@ -57,6 +67,9 @@ class Meta {
 				static::$$key = $value;
 			}
 		}
+
+		static::$formid         = absint( static::$formid );
+		static::$source_post_id = absint( static::$source_post_id );
 	}
 
 	/**
@@ -138,32 +151,7 @@ class Meta {
 	}
 
 	/**
-	 * Return set saved files data.
-	 *
-	 * @return array
-	 */
-	public static function get_saved_files() {
-		return static::$saved_files;
-	}
-
-	/**
-	 * Set saved files data.
-	 *
-	 * @param array $saved_files Saved files data.
-	 */
-	public static function set_saved_files( $saved_files ) {
-		static::$saved_files = is_array( $saved_files ) ? array_unique( $saved_files ) : array();
-	}
-
-	/**
-	 * Display hidden fields for saved files.
-	 */
-	public static function the_saved_files() {
-		static::_the_meta_multiple( 'saved_files', static::get_saved_files() );
-	}
-
-	/**
-	 * Return set form ID.
+	 * Return form ID.
 	 *
 	 * @return int
 	 */
@@ -181,7 +169,72 @@ class Meta {
 	}
 
 	/**
-	 * Return set token.
+	 * Return the form hash.
+	 *
+	 * @return string
+	 */
+	public static function get_form_hash() {
+		return static::$form_hash;
+	}
+
+	/**
+	 * Generate the form hash.
+	 *
+	 * @param int $form_id        The form ID.
+	 * @param int $source_post_id The source post ID.
+	 * @return string
+	 */
+	public static function generate_form_hash( $form_id, $source_post_id = 0 ) {
+		return wp_hash( 'form|' . absint( $form_id ) . '|' . absint( $source_post_id ) );
+	}
+
+	/**
+	 * Verify the form hash.
+	 *
+	 * @return boolean
+	 */
+	public static function verify_form_hash() {
+		$form_id        = static::get_formid();
+		$source_post_id = static::get_source_post_id();
+		$form_hash      = static::get_form_hash();
+
+		if ( ! $form_id || ! $form_hash ) {
+			return false;
+		}
+
+		return hash_equals( static::generate_form_hash( $form_id, $source_post_id ), $form_hash );
+	}
+
+	/**
+	 * Display hidden field for form hash.
+	 *
+	 * @param int $form_id        The form ID.
+	 * @param int $source_post_id The source post ID.
+	 */
+	public static function the_form_hash( $form_id, $source_post_id = 0 ) {
+		static::_the_meta( 'form_hash', static::generate_form_hash( $form_id, $source_post_id ) );
+	}
+
+	/**
+	 * Return the source post ID.
+	 *
+	 * @return int
+	 */
+	public static function get_source_post_id() {
+		return static::$source_post_id;
+	}
+
+	/**
+	 * Display hidden field for source post ID.
+	 *
+	 * @param int $source_post_id The source post ID.
+	 */
+	public static function the_source_post_id( $source_post_id ) {
+		static::_the_meta( 'source_post_id', $source_post_id );
+	}
+
+	/**
+	 * Return token.
 	 *
 	 * @return string
 	 */
@@ -193,11 +246,11 @@ class Meta {
 	 * Display hidden field for token.
 	 */
 	public static function the_token() {
-		static::_the_meta( 'token', Csrf::token() );
+		static::_the_meta( 'token', Csrf::saved_token() );
 	}
 
 	/**
-	 * Return set method.
+	 * Return method.
 	 *
 	 * @return string
 	 */
@@ -223,5 +276,14 @@ class Meta {
 	 */
 	public static function the_method( $value ) {
 		static::_the_meta( 'method', $value );
+	}
+
+	/**
+	 * Return sender.
+	 *
+	 * @return WP_User
+	 */
+	public static function get_sender() {
+		return static::$sender;
 	}
 }
